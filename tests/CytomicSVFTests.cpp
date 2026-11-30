@@ -21,6 +21,7 @@
 #include <cmath>
 #include <utility>
 #include <vector>
+#include <complex>
 #include <fstream>
 
 std::vector<std::pair<float, float>> rmsCurve(int mode, double cutoffFreq, double bellAmp = 0.f)
@@ -217,4 +218,114 @@ TEST_CASE("Cytomic SVF Quad Filter Test")
 
     runTest({FilterType::fut_cytomic_svf, FilterSubType::st_cytomic_allpass, ans[5]});
     runTest(sfpp::FilterModel::CytomicSVF, sfpp::Passband::Allpass, 0, 0.5, ans[5]);
+}
+
+namespace
+{
+// g and k placing the svf's poles exactly at f hz decaying 60 db in t60 seconds
+void exactModeGK(double f, double t60, double sr, float &g, float &k)
+{
+    auto theta = 2.0 * M_PI * f / sr;
+    auto r = std::pow(10.0, -3.0 / (t60 * sr));
+    auto p = std::polar(r, theta);
+    auto sp = (p - 1.0) / (p + 1.0);
+    g = (float)std::abs(sp);
+    k = (float)(-2.0 * sp.real() / std::abs(sp));
+}
+} // namespace
+
+TEST_CASE("Cytomic SVF with g and k set per lane")
+{
+    using svf_t = sst::filters::CytomicSVF;
+    double sr{96000};
+    // q of 600 to 800, each lane its own, far past the 25 or so the res setters reach
+    double freqs[4]{220, 880, 3500, 9000}, t60s[4]{6, 2, 0.5, 0.15};
+    float g[4], k[4];
+    for (int i = 0; i < 4; ++i)
+        exactModeGK(freqs[i], t60s[i], sr, g[i], k[i]);
+
+    SECTION("Each lane rings at its own frequency and decay")
+    {
+        svf_t cy;
+        cy.init();
+        cy.setCoeffGK(svf_t::Mode::Bandpass, g, k);
+        cy.retainCoeffForBlock<1>();
+
+        int n = (int)(sr * 3);
+        std::vector<float> out[4];
+        for (int s = 0; s < n; ++s)
+        {
+            float v[4];
+            for (auto &x : v)
+                x = s == 0 ? 1.f : 0.f;
+            cy.processBlockStep(v[0], v[1], v[2], v[3]);
+            for (int i = 0; i < 4; ++i)
+                out[i].push_back(v[i]);
+        }
+
+        for (int i = 0; i < 4; ++i)
+        {
+            INFO("lane " << i << " at " << freqs[i] << " hz, t60 " << t60s[i]);
+            // measured over half the t60, well above float noise
+            auto end = (int)(sr * t60s[i] * 0.5);
+            double first{-1}, last{-1};
+            int crossings{0};
+            for (int s = 1; s < end; ++s)
+                if (out[i][s - 1] < 0 && out[i][s] >= 0)
+                {
+                    auto t = s - 1 + out[i][s - 1] / (out[i][s - 1] - out[i][s]);
+                    if (first < 0)
+                        first = t;
+                    last = t;
+                    crossings++;
+                }
+            auto measuredF = (crossings - 1) * sr / (last - first);
+            REQUIRE(measuredF == Approx(freqs[i]).epsilon(1e-4));
+
+            auto rmsDb = [&](int from, int len) {
+                double sq{0};
+                for (int s = from; s < from + len; ++s)
+                    sq += out[i][s] * out[i][s];
+                return 10 * std::log10(sq / len);
+            };
+            auto len = (int)(sr * 0.02);
+            auto a = (int)(sr * t60s[i] * 0.05), b = (int)(sr * t60s[i] * 0.45);
+            auto dbPerSecond = (rmsDb(a, len) - rmsDb(b, len)) * sr / (b - a);
+            REQUIRE(60 / dbPerSecond == Approx(t60s[i]).epsilon(0.02));
+        }
+    }
+
+    SECTION("The block form glides to the same coefficients")
+    {
+        float g2[4], k2[4];
+        for (int i = 0; i < 4; ++i)
+            exactModeGK(freqs[i] * 1.5, t60s[i] * 0.5, sr, g2[i], k2[i]);
+
+        static constexpr int bs{16};
+        svf_t glide, target;
+        glide.init();
+        glide.setCoeffForBlockGK<bs>(svf_t::Mode::Bandpass, g, k);
+        for (int s = 0; s < bs; ++s)
+        {
+            float a{0}, b{0}, c{0}, d{0};
+            glide.processBlockStep(a, b, c, d);
+        }
+        glide.setCoeffForBlockGK<bs>(svf_t::Mode::Bandpass, g2, k2);
+        target.setCoeffGK(svf_t::Mode::Bandpass, g2, k2);
+        for (int s = 0; s < bs; ++s)
+        {
+            float a{0}, b{0}, c{0}, d{0};
+            glide.processBlockStep(a, b, c, d);
+        }
+
+        float got[4], want[4];
+        for (auto [x, y] : {std::pair{glide.a1, target.a1}, std::pair{glide.a2, target.a2},
+                            std::pair{glide.a3, target.a3}})
+        {
+            SIMD_MM(storeu_ps)(got, x);
+            SIMD_MM(storeu_ps)(want, y);
+            for (int i = 0; i < 4; ++i)
+                REQUIRE(got[i] == Approx(want[i]).epsilon(1e-5));
+        }
+    }
 }

@@ -186,6 +186,15 @@ struct CytomicSVF
         m2 = SIMD_MM(setzero_ps)();
     }
 
+    // g and k per lane, 4 floats each, unclamped; for exact poles at high Q, which the
+    // freq / res setters cannot reach (res clamps near Q 25 and is shared across lanes)
+    void setCoeffGK(Mode mode, const float *gLanes, const float *kLanes, float bellShelfAmp = 1.f)
+    {
+        g = SIMD_MM(loadu_ps)(gLanes);
+        k = SIMD_MM(loadu_ps)(kLanes);
+        setCoeffPostGK(mode, SETALL(std::max(bellShelfAmp, 0.001f)));
+    }
+
     void setCoeffPostGK(Mode mode, SIMD_M128 bellShelfSSE)
     {
         gk = ADD(g, k);
@@ -519,6 +528,54 @@ struct CytomicSVF
         SIMD_M128 m2_prior = m2;
 
         setCoeffQuadBandpass(freq, res, srInv);
+
+        if (firstBlock)
+        {
+            a1_prior = a1;
+            a2_prior = a2;
+            a3_prior = a3;
+            m0_prior = m0;
+            m1_prior = m1;
+            m2_prior = m2;
+            firstBlock = false;
+        }
+
+        static constexpr float obsf = 1.f / blockSize;
+        auto obs = SETALL(obsf);
+
+        da1 = MUL(SUB(a1, a1_prior), obs);
+        a1 = a1_prior;
+
+        da2 = MUL(SUB(a2, a2_prior), obs);
+        a2 = a2_prior;
+
+        da3 = MUL(SUB(a3, a3_prior), obs);
+        a3 = a3_prior;
+
+        dm0 = MUL(SUB(m0, m0_prior), obs);
+        m0 = m0_prior;
+
+        dm1 = MUL(SUB(m1, m1_prior), obs);
+        m1 = m1_prior;
+
+        dm2 = MUL(SUB(m2, m2_prior), obs);
+        m2 = m2_prior;
+    }
+
+    // setCoeffGK, moving the coefficients linearly across the block from where they were
+    template <int blockSize>
+    void setCoeffForBlockGK(Mode mode, const float *gLanes, const float *kLanes,
+                            float bellShelfAmp = 1.f)
+    {
+        SIMD_M128 a1_prior = a1;
+        SIMD_M128 a2_prior = a2;
+        SIMD_M128 a3_prior = a3;
+
+        SIMD_M128 m0_prior = m0;
+        SIMD_M128 m1_prior = m1;
+        SIMD_M128 m2_prior = m2;
+
+        setCoeffGK(mode, gLanes, kLanes, bellShelfAmp);
 
         if (firstBlock)
         {
