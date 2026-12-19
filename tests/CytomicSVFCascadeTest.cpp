@@ -520,7 +520,7 @@ TEST_CASE("Cytomic Cascade Quad Form")
         namespace sfpp = sst::filtersplusplus;
         auto configs =
             sfpp::Filter::availableModelConfigurations(sfpp::FilterModel::CytomicCascade);
-        REQUIRE(configs.size() == 14);
+        REQUIRE(configs.size() == 20);
         for (const auto &c : configs)
         {
             auto filter = sfpp::Filter();

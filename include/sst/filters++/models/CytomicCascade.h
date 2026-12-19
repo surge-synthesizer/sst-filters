@@ -37,10 +37,19 @@ inline const details::FilterPayload::configMap_t &getModelConfigurations()
             res[{pb, Slope::Slope_24dB, DriveMode::Standard}] = {ft, sft::st_cascade_standard};
             res[{pb, Slope::Slope_24dB, DriveMode::Driven}] = {ft, sft::st_cascade_driven};
         }
+
         res[{Passband::LP, Slope::Slope_24dB, DriveMode::Standard, FilterSubModel::Compensated}] = {
             sft::fut_cytomic_cascade_lp, sft::st_cascade_compensated};
         res[{Passband::LP, Slope::Slope_24dB, DriveMode::Driven, FilterSubModel::Compensated}] = {
             sft::fut_cytomic_cascade_lp, sft::st_cascade_driven_compensated};
+
+        // the two core squared svf; no loop, so clean
+        const std::pair<Passband, sft::FilterSubType> clean[6] = {
+            {Passband::LP, sft::st_cytomic_lp},     {Passband::HP, sft::st_cytomic_hp},
+            {Passband::BP, sft::st_cytomic_bp},     {Passband::Notch, sft::st_cytomic_notch},
+            {Passband::Peak, sft::st_cytomic_peak}, {Passband::Allpass, sft::st_cytomic_allpass}};
+        for (auto [pb, st] : clean)
+            res[{pb, Slope::Slope_24dB, DriveMode::Clean}] = {sft::fut_cytomic_clean24, st};
         return res;
     }();
     return configs;
