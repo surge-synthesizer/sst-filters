@@ -401,6 +401,10 @@ void FilterCoefficientMaker<TuningProvider>::MakeCoeffs(float Freq, float Reso, 
                                                    providerI);
         break;
 
+    case fut_cytomic_clean24:
+        cytomic_clean24_quadform::makeCoefficients(this, Freq, Reso, sampleRateInv, providerI);
+        break;
+
     case num_filter_types:
         // This should really be an error condition of course
     case fut_none:

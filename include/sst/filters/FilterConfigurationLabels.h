@@ -114,6 +114,9 @@ static std::string subtypeLabel(int type, int subtype)
         case FilterType::fut_cytomic_cascade_ap:
             return sst::filters::fut_cytomic_cascade_subtypes[i];
             break;
+        case FilterType::fut_cytomic_clean24:
+            return sst::filters::fut_cytomic_clean24_subtypes[i];
+            break;
         case FilterType::num_filter_types:
             return "ERROR";
             break;
@@ -166,6 +169,7 @@ inline std::vector<std::pair<int, std::string>> filterGroupName()
     p(FilterType::fut_cytomic_cascade_n, "Notch");
 
     p(FilterType::fut_tripole, "Multi");
+    p(FilterType::fut_cytomic_clean24, "Multi");
 
     p(FilterType::fut_apf, "Effect");
     p(FilterType::fut_cutoffwarp_ap, "Effect");

@@ -28,6 +28,7 @@
 #include "TriPoleFilter.h"
 #include "CytomicSVFQuadForm.h"
 #include "CytomicSVFCascadeQuadForm.h"
+#include "CytomicSVFClean24QuadForm.h"
 
 namespace sst::filters
 {
@@ -1035,6 +1036,9 @@ inline FilterUnitQFPtr GetCompensatedQFPtrFilterUnit(FilterType type, FilterSubT
         return cytomic_cascade_quadform::processForSubtype<cytomic_cascade::Mode::Peak>(subtype);
     case fut_cytomic_cascade_ap:
         return cytomic_cascade_quadform::processForSubtype<cytomic_cascade::Mode::Allpass>(subtype);
+
+    case fut_cytomic_clean24:
+        return cytomic_clean24_quadform::processForSubtype(subtype);
 
     case fut_none:
     case num_filter_types:

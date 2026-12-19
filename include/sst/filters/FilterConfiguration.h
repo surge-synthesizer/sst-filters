@@ -64,6 +64,7 @@ enum FilterType
     fut_cytomic_cascade_n,  /**< Notch - Cascade SVF */
     fut_cytomic_cascade_pk, /**< Effect - Cascade SVF Peak */
     fut_cytomic_cascade_ap, /**< Effect - Cascade SVF Allpass */
+    fut_cytomic_clean24,    /**< Multi - Clean 24 dB SVF */
     num_filter_types,
 };
 
@@ -115,7 +116,8 @@ const char filter_type_names[num_filter_types][32] = {
     "BP Cascade SVF",      // fut_cytomic_cascade_bp
     "N Cascade SVF",       // fut_cytomic_cascade_n
     "FX Cascade SVF Peak", // fut_cytomic_cascade_pk
-    "FX Cascade SVF AP"    // fut_cytomic_cascade_ap
+    "FX Cascade SVF AP",   // fut_cytomic_cascade_ap
+    "MULTI Clean 24 SVF"   // fut_cytomic_clean24
     /* this is a ruler to ensure names do not exceed 31 characters
      0123456789012345678901234567890
     */
@@ -163,7 +165,8 @@ const char filter_menu_names[num_filter_types][32] = {
     "Cascade SVF", // BP
     "Cascade SVF", // N
     "Cascade SVF Peak",
-    "Cascade SVF Allpass"
+    "Cascade SVF Allpass",
+    "Clean 24 SVF"
     /* this is a ruler to ensure names do not exceed 31 characters
      0123456789012345678901234567890
     */
@@ -245,6 +248,8 @@ const char fut_obxd_xpander_subtypes[15][32] = {"LP1", "LP2",     "LP3",     "LP
 const char fut_cytomic_cascade_subtypes[4][32] = {"Standard", "Driven", "Compensated",
                                                   "Driven Compensated"};
 
+const char fut_cytomic_clean24_subtypes[6][32] = {"LP", "HP", "BP", "Notch", "Peak", "Allpass"};
+
 /** The number of sub-types for each filter type */
 const int fut_subcount[num_filter_types] = {
     0,  // fut_none
@@ -288,7 +293,8 @@ const int fut_subcount[num_filter_types] = {
     2,  // fut_cytomic_cascade_bp
     2,  // fut_cytomic_cascade_n
     2,  // fut_cytomic_cascade_pk
-    2   // fut_cytomic_cascade_ap
+    2,  // fut_cytomic_cascade_ap
+    6   // fut_cytomic_clean24
 };
 
 /*

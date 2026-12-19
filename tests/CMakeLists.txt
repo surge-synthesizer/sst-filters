@@ -12,6 +12,7 @@ target_sources(sst-filters-tests
         ButterworthTest.cpp
         CutoffWarpTest.cpp
         CytomicSVFCascadeTest.cpp
+        CytomicSVFClean24Test.cpp
         CytomicSVFTests.cpp
         DiodeLadderTest.cpp
         FastTiltNoiseFilterTest.cpp
