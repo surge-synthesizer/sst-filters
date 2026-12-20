@@ -22,7 +22,7 @@
 namespace sst::filters
 {
 
-static std::string subtypeLabel(int type, int subtype)
+inline std::string subtypeLabel(int type, int subtype)
 {
     using sst::filters::FilterType;
     int i = subtype;

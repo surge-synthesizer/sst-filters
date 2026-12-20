@@ -174,8 +174,6 @@ template <typename hostClass> struct FastTiltNoiseFilter
 
         auto firstA = SETALL(negGain);
         auto thirdA = SETALL(posGain);
-        auto secondA =
-            SIMD_MM(add_ps)(SIMD_MM(and_ps)(mask, thirdA), SIMD_MM(andnot_ps)(mask, firstA));
 
         // m0 = 1 for low shelf, A^2 for high
         firstM0 = oneSSE;
