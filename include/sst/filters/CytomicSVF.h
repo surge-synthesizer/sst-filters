@@ -620,37 +620,40 @@ struct CytomicSVF
         dm2 = SIMD_MM(setzero_ps)();
     }
 
-    void processBlockStep(float &A, float &B, float &C, float &D)
+    void advanceCoeffForBlockStep()
     {
-        step(*this, A, B, C, D);
         a1 = ADD(a1, da1);
         a2 = ADD(a2, da2);
         a3 = ADD(a3, da3);
         m1 = ADD(m1, dm1);
         m2 = ADD(m2, dm2);
         m0 = ADD(m0, dm0);
+    }
+
+    // stays in a register, so a cascade can run every stage per sample
+    SIMD_M128 processBlockStepSSE(SIMD_M128 vin)
+    {
+        auto res = stepSSE(*this, vin);
+        advanceCoeffForBlockStep();
+        return res;
+    }
+
+    void processBlockStep(float &A, float &B, float &C, float &D)
+    {
+        step(*this, A, B, C, D);
+        advanceCoeffForBlockStep();
     }
 
     void processBlockStep(float &L, float &R)
     {
         step(*this, L, R);
-        a1 = ADD(a1, da1);
-        a2 = ADD(a2, da2);
-        a3 = ADD(a3, da3);
-        m1 = ADD(m1, dm1);
-        m2 = ADD(m2, dm2);
-        m0 = ADD(m0, dm0);
+        advanceCoeffForBlockStep();
     }
 
     void processBlockStep(float &L)
     {
         step(*this, L);
-        a1 = ADD(a1, da1);
-        a2 = ADD(a2, da2);
-        a3 = ADD(a3, da3);
-        m1 = ADD(m1, dm1);
-        m2 = ADD(m2, dm2);
-        m0 = ADD(m0, dm0);
+        advanceCoeffForBlockStep();
     }
 
     template <int blockSize>

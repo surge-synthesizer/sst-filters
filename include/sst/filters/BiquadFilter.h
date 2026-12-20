@@ -154,6 +154,15 @@ struct alignas(16) BiquadFilter
         rOut = op;
     }
 
+    // process_sample does not flush; call once a block when driving it per sample
+    inline void flush_denormals()
+    {
+        flush_denormal(reg0.d[0]);
+        flush_denormal(reg1.d[0]);
+        flush_denormal(reg0.d[1]);
+        flush_denormal(reg1.d[1]);
+    }
+
     inline void process_sample_nolag(float &L, float &R)
     {
         double op;
